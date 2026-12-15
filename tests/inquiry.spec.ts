@@ -27,20 +27,36 @@ test('guided inquiry validates, preserves values on failure, and blocks duplicat
   await expect(form.getByRole('status')).toHaveCount(0);
 });
 
-test('disabled intake guides to actual email without claiming receipt', async ({ page }) => {
+test('disabled intake previews the same message passed to the mail app', async ({ page, context }) => {
   await page.route('**/api/inquiries/status', route => route.fulfill({ json: { enabled:false } }));
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
-  await page.getByRole('link', { name: '파일럿 문의하기' }).first().click();
+  await page.getByRole('link', { name: '파일럿 문의', exact: true }).first().click();
   await expect(page).toHaveURL(/#contact$/);
+  await page.getByRole('button', { name: '이메일 주소 복사' }).click();
+  await expect(page.getByText('이메일 주소를 복사했습니다.')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('dongbeen@gm.gist.ac.kr');
   const form=page.locator('.intake');
-  await expect(form).toContainText('현재 웹 접수는 준비 중');
+  await expect(form).toContainText('이메일 초안을 작성할 수 있습니다.');
   await form.getByLabel('운영상 어려움 또는 문의').fill('Synthetic inquiry for email handoff.');
   await form.getByRole('button', { name:'다음' }).click();
   await form.getByLabel('이메일').fill('fallback@example.invalid');
+  await expect(form.getByLabel('어디서 알고 오셨나요?')).toHaveValue('unspecified');
+  await form.getByLabel('어디서 알고 오셨나요?').selectOption('search');
   await form.getByRole('button', { name:'다음' }).click();
   const link=form.getByRole('link',{name:'메일 앱에서 이어 보내기'});
   await expect(link).toHaveAttribute('href', /^mailto:dongbeen@gm\.gist\.ac\.kr\?/);
-  expect(decodeURIComponent((await link.getAttribute('href'))!)).toContain('Synthetic inquiry for email handoff.');
+  const mail = new URL((await link.getAttribute('href'))!);
+  const preview = await form.locator('.mail-preview dd').allTextContents();
+  expect([mail.pathname, mail.searchParams.get('subject'), mail.searchParams.get('body')]).toEqual(preview);
+  expect(preview[2]).toContain('유입 경로: 검색');
+  expect(preview[2]).toContain('Synthetic inquiry for email handoff.');
   await expect(form.getByRole('status')).toHaveCount(0);
-  await form.screenshot({path:'artifacts/oct12-inquiry-email.png'});
+  await form.screenshot({path:'artifacts/presentation/email-preview.png'});
+  const handoff = await link.evaluate(element => {
+    return (element as HTMLAnchorElement).protocol;
+  });
+  expect(handoff).toBe('mailto:');
+  await link.click();
+  await expect(form.getByRole('status')).toHaveCount(0);
 });

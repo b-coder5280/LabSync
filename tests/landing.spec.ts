@@ -9,7 +9,7 @@ for (const width of [375, 768, 1440]) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator('h1')).toContainText('기존 Google Calendar는 그대로,');
+    await expect(page.locator('h1')).toContainText('연구실 공용장비 예약 변경,');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const loginTrigger = page.getByRole('button', { name: '로그인', exact: true });
@@ -21,8 +21,7 @@ for (const width of [375, 768, 1440]) {
     await page.keyboard.press('Escape');
     await expect(loginTrigger).toBeFocused();
     await expect(google).toHaveCount(0);
-    for (const cta of await page.getByRole('link', { name: '파일럿 문의하기' }).all()) {
-      await expect(cta).toHaveText('파일럿 문의하기↗');
+    for (const cta of await page.getByRole('link', { name: '파일럿 문의', exact: true }).all()) {
       await expect(cta).toHaveAttribute('href', '#contact');
     }
     const anchors = await page.locator('a[href^="#"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
@@ -42,9 +41,8 @@ for (const width of [375, 768, 1440]) {
     await expect(page.locator('#request-assistant')).toBeInViewport();
     const demo = page.locator('#request-assistant .assistant');
     const mutations: string[] = [];
-    page.on('request', request => { if (request.method() !== 'GET' && !request.url().includes('googleapis.com')) mutations.push(request.url()); });
+    page.on('request', request => { if (request.method() !== 'GET') mutations.push(request.url()); });
     for (const type of ['예약 시간 변경', '예약 취소', 'Calendar 권한', '운영 오류']) {
-      await demo.getByRole('button', { name: '처음부터' }).click();
       await demo.getByRole('button', { name: type, exact: true }).click();
       await demo.getByRole('button', { name: 'SEM-2', exact: true }).click();
       if (type === '예약 시간 변경') await demo.getByLabel('변경할 시간').selectOption('17:00–18:00');
@@ -55,6 +53,7 @@ for (const width of [375, 768, 1440]) {
       await demo.getByRole('button', { name: '요청 보내기' }).click();
       await expect(demo.getByRole('status')).toContainText('실제 요청은 전송되지 않았습니다.');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await demo.getByRole('button', { name: '처음부터' }).click();
     }
     expect(mutations).toEqual([]);
     await page.reload();

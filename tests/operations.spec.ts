@@ -21,19 +21,39 @@ test('private dashboard sends no data before login', async ({ page, request }) =
 });
 
 test('public information, policies, manifest and crawl paths are reachable', async ({ page, request }) => {
-  for (const route of ['/pricing', '/faq', '/guide']) {
+  for (const route of ['/', '/pricing', '/faq', '/guide']) {
     const response = await request.get(route);
     expect(response.ok()).toBeTruthy();
     const html = await response.text();
-    expect(html).toContain('href="https://labsync-pink.vercel.app' + route + '"');
-    expect(html).toContain('property="og:image"');
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    expect(canonical).toBeDefined();
+    expect(new URL(canonical!).origin).toBe('https://labsync-pink.vercel.app');
+    expect(new URL(canonical!).pathname).toBe(route);
+    expect(html).toMatch(/<title>[^<]+<\/title>/);
+    expect(html).toMatch(/name="description" content="[^"]+"/);
+    for (const name of ['title', 'description', 'url', 'image', 'image:alt']) {
+      expect(html).toContain(`property="og:${name}"`);
+    }
   }
   await page.goto('/guide');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('예약 변경 요청');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('SEM 예약 시간을 어떻게 바꾸나요?');
+  const image = page.getByRole('img', { name: /SEM-2의 기존 예약 시간과 희망 시간/ });
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole('link', { name: 'Google Calendar 공식 공유 권한 안내' })).toBeVisible();
   for (const route of ['/privacy', '/terms', '/refund', '/account-deletion', '/manifest.webmanifest', '/llms.txt']) {
     expect((await request.get(route)).status(), route).toBe(200);
   }
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toMatch(/^User-Agent: \*/mi);
+  expect(robots).not.toMatch(/^Disallow: \/\s*$/mi);
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('<urlset');
+  expect(await (await request.get('/llms.txt')).text()).toContain('# LabSync');
+  await page.goto('/faq');
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(data['@type']).toBe('FAQPage');
+  const questions = await page.locator('main section h2').allTextContents();
+  expect(data.mainEntity.map((entry: { name: string }) => entry.name)).toEqual(questions);
 });
 
 test('emulator persists lab isolation, invitation, lifecycle, deletion and operator intake', async ({ request }) => {
