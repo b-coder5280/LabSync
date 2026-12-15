@@ -21,7 +21,7 @@ function ServiceLoginLinks({ dashboard }: { dashboard: string }) {
       <a className="kakao-button" href={kakao.href}>카카오로 로그인</a>
       <a className="auth-button" href={line.href}>LINE으로 로그인</a>
     </div>
-    <p className="service-signin-note">Google은 운영 화면 상단의 로그인 메뉴에서 계속합니다.</p>
+    <p className="service-signin-note">Google은 운영 화면의 로그인 메뉴에서 다시 선택하세요.</p>
   </>;
 }
 
