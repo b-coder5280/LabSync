@@ -18,6 +18,7 @@
 .presentation-hero .release-description { max-width: 31em; margin: 20px 0 26px; }
 .presentation-hero .hero-buttons { gap: 10px; }
 .presentation-hero .hero-buttons a { min-height: 54px; }
+.hero-workspace-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-top: 3px; color: #234e9f; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .presentation-hero .review-sample h2 { font-size: clamp(22px, 2.2vw, 30px); }
 .review-sample-memo, .sem-reason { color: #3f4e65; font-size: 15px; line-height: 1.55; }
 .review-sample-memo { margin-top: 15px; padding-top: 13px; border-top: 1px solid #e0dbef; }
@@ -39,7 +40,7 @@
 .demo-result-actions .cta { min-height: 46px; padding-block: 10px; }
 .presentation-assistant .assistant-disclaimer { font-size: 13px; }
 .contact-email { margin-top: 20px; }
-.contact-email span { color: #253e61; overflow-wrap: anywhere; }
+.contact-email a { color: #253e61; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
 .contact-email button { margin-top: 10px; cursor: pointer; }
 .copy-status { min-height: 1.6em; margin-top: 6px; font-size: 14px; }
 .release-pilot .pilot-details h3 { font-size: clamp(22px, 2.2vw, 30px); }

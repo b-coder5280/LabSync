@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { faqs, faqSchema, googleCalendarSource, pilotOffer, pilotScope } from '@/lib/public-content';
 import { canonicalOrigin, structuredData } from '@/lib/seo';
 import { siteConfig as s } from '@/lib/site-config';
+import { workspaceHref } from '@/lib/workspace-access';
 
 export default function Home() {
   return <><a className="skip-link" href="#main">본문으로 바로가기</a><SiteHeader /><main id="main">
@@ -27,6 +28,9 @@ export default function Home() {
             <ContactCTA className="secondary-button" />
           </div>
           <p className="offer-note">샘플 데이터 · 로그인 없이 체험</p>
+          <Link className="hero-workspace-link" href={workspaceHref('/dashboard')} prefetch={false}>
+            연구실 요청 관리 <span aria-hidden="true">→</span>
+          </Link>
         </div>
         <SemChangeExample />
       </div>

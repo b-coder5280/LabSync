@@ -41,3 +41,37 @@ test('enabled providers are shown inside the login menu', async ({ page }) => {
   await expect(panel.getByRole('link', { name: '카카오로 로그인' })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'LINE으로 로그인' })).toBeVisible();
 });
+
+test('presentation Preview sends existing accounts to the registered service entry points', async ({ page }) => {
+  test.skip(process.env.VERCEL_ENV !== 'preview', 'Requires an unconfigured Vercel Preview build.');
+  const production = 'https://labsync-pink.vercel.app';
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: '연구실 요청 관리', exact: true })).toHaveAttribute('href', production + '/dashboard');
+    const login = page.getByRole('button', { name: '로그인', exact: true });
+    await expect(login).toBeInViewport();
+    await login.click();
+    const panel = page.locator('#signin-panel');
+    await expect(panel).toContainText('LabSync 운영 사이트에서 로그인');
+    await expect(panel.getByRole('link', { name: 'Google로 로그인' })).toHaveAttribute('href', production + '/dashboard');
+    for (const [provider, label] of [['kakao', '카카오로 로그인'], ['line', 'LINE으로 로그인']]) {
+      await expect(panel.getByRole('link', { name: label })).toHaveAttribute(
+        'href', production + '/api/auth/' + provider + '/start?returnTo=%2Fdashboard',
+      );
+    }
+    expect(await panel.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+    })).toBe(true);
+    await page.screenshot({ path: `artifacts/coexistence/login-menu-${width}.png` });
+    await page.keyboard.press('Escape');
+    await expect(login).toBeFocused();
+    await expect(page.getByRole('link', { name: '무료 데모 체험', exact: true })).toBeInViewport();
+  }
+  await page.goto('/dashboard');
+  await expect(page.getByRole('link', { name: '운영 사이트에서 연구실 요청 관리' })).toHaveAttribute('href', production + '/dashboard');
+  await expect(page.getByRole('heading', { name: 'Request Assistant' })).toHaveCount(0);
+  await page.goto('/account-deletion');
+  await expect(page.getByRole('link', { name: '운영 사이트에서 삭제 신청 안내 보기' })).toHaveAttribute('href', production + '/account-deletion');
+});

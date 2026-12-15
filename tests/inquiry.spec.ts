@@ -33,6 +33,8 @@ test('disabled intake previews the same message passed to the mail app', async (
   await page.goto('/');
   await page.getByRole('link', { name: '파일럿 문의', exact: true }).first().click();
   await expect(page).toHaveURL(/#contact$/);
+  await expect(page.locator('.contact-email').getByRole('link', { name: 'dongbeen@gm.gist.ac.kr' }))
+    .toHaveAttribute('href', 'mailto:dongbeen@gm.gist.ac.kr');
   await page.getByRole('button', { name: '이메일 주소 복사' }).click();
   await expect(page.getByText('이메일 주소를 복사했습니다.')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('dongbeen@gm.gist.ac.kr');

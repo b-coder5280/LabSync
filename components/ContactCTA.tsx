@@ -22,7 +22,7 @@ export function ContactEmail() {
   }
 
   return <div className="contact-email">
-    <p><strong>이동빈 · LabSync</strong><br /><span>{s.contactEmail}</span></p>
+    <p><strong>이동빈 · LabSync</strong><br /><a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p>
     <button className="secondary-button" type="button" onClick={copyAddress}>이메일 주소 복사</button>
     <p className="copy-status" aria-live="polite" aria-atomic="true">{notice}</p>
   </div>;

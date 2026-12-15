@@ -12,7 +12,7 @@ const emulated = process.env.OPERATIONS_MODE === 'emulator' &&
 
 test('private dashboard sends no data before login', async ({ page, request }) => {
   await page.goto('/dashboard');
-  await expect(page.getByText('상단에서 Google로 로그인해 주세요.')).toBeVisible();
+  await expect(page.getByText('상단 로그인 메뉴에서 기존 계정으로 로그인해 주세요.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Request Assistant' })).toHaveCount(0);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
   const response = await request.get('/api/operations?lab=unknown');
@@ -193,7 +193,10 @@ test('browser session reload, member request, admin review and logout on mobile'
   }
   const member = await session('member');
   const page = await member.newPage();
-  await page.goto('/dashboard');
+  await page.goto('/');
+  await page.getByRole('button', { name: '샘플 신청자' }).click();
+  await page.locator('#account-panel').getByRole('link', { name: '연구실 요청 관리' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText('Demo / Sample data · 테스트 연구실')).toBeVisible();
   await expect(page.getByLabel('내 연구실')).toHaveValue(labId);
   const form = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Request Assistant' }) });
@@ -224,6 +227,7 @@ test('browser session reload, member request, admin review and logout on mobile'
   await page.reload();
   await page.getByRole('button', { name: '예약 변경 · SEM-2 승인' }).click();
   await expect(page.getByRole('region', { name: '선택한 요청 상세' })).toContainText('샘플 확인을 마쳤습니다.');
+  await page.screenshot({ path: 'artifacts/course-member-review.png' });
   await page.getByRole('link', { name: '계정 및 데이터 삭제 신청' }).click();
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: '삭제 요청 접수' }).click();
@@ -231,7 +235,7 @@ test('browser session reload, member request, admin review and logout on mobile'
   await page.getByRole('button', { name: '샘플 신청자' }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   await page.reload();
-  await expect(page.getByText('상단에서 Google로 로그인해 주세요.')).toBeVisible();
+  await expect(page.getByText('상단 로그인 메뉴에서 기존 계정으로 로그인해 주세요.')).toBeVisible();
   const records = await lab.collection('requests').get();
   expect(records.size).toBe(1);
   expect((await request.get('/api/operations?lab=' + labId)).status()).toBe(401);

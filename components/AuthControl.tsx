@@ -11,7 +11,21 @@ function GoogleIcon() {
   return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.03 46.98 31.87 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.78-4.59l-7.98-6.19A23.87 23.87 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>;
 }
 
-export function AuthControl() {
+function ServiceLoginLinks({ dashboard }: { dashboard: string }) {
+  const kakao = new URL('/api/auth/kakao/start?returnTo=%2Fdashboard', dashboard);
+  const line = new URL('/api/auth/line/start?returnTo=%2Fdashboard', dashboard);
+  return <>
+    <p id="service-signin-note" className="service-signin-note">기존 계정은 LabSync 운영 사이트에서 로그인합니다.</p>
+    <div className="signin-panel-options" aria-describedby="service-signin-note">
+      <a className="auth-button" href={dashboard}><GoogleIcon /> Google로 로그인</a>
+      <a className="kakao-button" href={kakao.href}>카카오로 로그인</a>
+      <a className="auth-button" href={line.href}>LINE으로 로그인</a>
+    </div>
+    <p className="service-signin-note">Google은 운영 화면 상단의 로그인 메뉴에서 계속합니다.</p>
+  </>;
+}
+
+export function AuthControl({ serviceDashboard }: { serviceDashboard?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,16 +39,17 @@ export function AuthControl() {
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (serviceDashboard) return;
     const controller = new AbortController();
     fetch('/api/auth/kakao/status', { signal: controller.signal }).then(response => response.json()).then(result => setKakaoEnabled(result.enabled === true)).catch(() => {});
     fetch('/api/auth/line/status', { signal: controller.signal }).then(response => response.json()).then(result => setLineEnabled(result.enabled === true)).catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [serviceDashboard]);
 
   useEffect(() => {
     let disposed = false;
     let unsubscribe: (() => void) | undefined;
-    if (!firebaseConfigured) return;
+    if (serviceDashboard || !firebaseConfigured) return;
     prepareAuth().then(instance => {
       if (disposed) return;
       auth.current = instance;
@@ -44,7 +59,7 @@ export function AuthControl() {
       }, error => { setUser(null); setMessage(authErrorMessage(error)); setReady(true); });
     }).catch(error => { if (!disposed) { setMessage(authErrorMessage(error)); setReady(true); } });
     return () => { disposed = true; unsubscribe?.(); };
-  }, []);
+  }, [serviceDashboard]);
 
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -101,14 +116,14 @@ export function AuthControl() {
   return <div className="auth-control" ref={root} data-clarity-mask="true">
     {user ? <>
       <button ref={trigger} type="button" className="auth-button" aria-expanded={open} aria-controls="account-panel" onClick={() => setOpen(!open)}><span className="avatar" aria-hidden="true">{(user.displayName || "사용자").slice(0, 1)}</span><span className="account-name">{user.displayName || "내 계정"}</span><span aria-hidden="true">⌄</span></button>
-      {open && <div id="account-panel" className="account-panel"><strong>{user.displayName || "Google 계정"}</strong><p className="account-email">{user.email}</p><div className="access-notice"><Link href="/dashboard" onClick={() => setOpen(false)}>연구실 요청 관리</Link><p>초대를 받은 연구실의 요청을 확인할 수 있습니다.</p></div><button className="auth-button" type="button" disabled={busy} onClick={logout}>{busy ? "로그아웃 중…" : "로그아웃"}</button></div>}
+      {open && <div id="account-panel" className="account-panel"><strong>{user.displayName || "내 계정"}</strong><p className="account-email">{user.email}</p><div className="access-notice"><Link href="/dashboard" onClick={() => setOpen(false)}>연구실 요청 관리</Link><p>초대를 받은 연구실의 요청을 확인할 수 있습니다.</p></div><button className="auth-button" type="button" disabled={busy} onClick={logout}>{busy ? "로그아웃 중…" : "로그아웃"}</button></div>}
     </> : <>
-      <button ref={trigger} type="button" className="auth-button" aria-expanded={open} aria-controls="signin-panel" onClick={() => setOpen(!open)}>
+      <button ref={trigger} type="button" className="auth-button signin-trigger" aria-expanded={open} aria-controls="signin-panel" onClick={() => setOpen(!open)}>
         로그인 <span aria-hidden="true">⌄</span>
       </button>
       {open && <div className="account-panel" id="signin-panel">
         <strong>로그인 방법</strong>
-        <div className="signin-panel-options">
+        {serviceDashboard ? <ServiceLoginLinks dashboard={serviceDashboard} /> : <div className="signin-panel-options">
           <button type="button" className="auth-button" disabled={busy || (firebaseConfigured && !ready)} onClick={login}>
             <GoogleIcon />
             <span>{busy ? "로그인 중…" : firebaseConfigured && !ready ? "계정 확인 중…" : "Google로 로그인"}</span>
@@ -125,7 +140,7 @@ export function AuthControl() {
             target.searchParams.set('returnTo', location.pathname + location.search + location.hash);
             location.assign(target.href);
           }}>LINE으로 로그인</button>}
-        </div>
+        </div>}
         {message && <div className="auth-message signin-message" role="status">{messageContent}</div>}
       </div>}
     </>}

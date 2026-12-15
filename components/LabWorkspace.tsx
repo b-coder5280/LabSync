@@ -52,8 +52,8 @@ export function LabWorkspace({ deletion = false }: { deletion?: boolean }) {
     }).catch(fail);
     return () => { active = false; stop?.(); };
   }, []);
-  if (user === undefined) return <p role="status">Google 로그인 상태를 확인하고 있습니다.</p>;
-  if (!user) return <div className="workspace-card"><p>{authError ? 'Google 로그인 상태를 확인하지 못했습니다.' : '상단에서 Google로 로그인해 주세요.'}</p><Link href="/#request-assistant">로그인 없이 무료 데모 보기</Link></div>;
+  if (user === undefined) return <p role="status">로그인 상태를 확인하고 있습니다.</p>;
+  if (!user) return <div className="workspace-card"><p>{authError ? '로그인 상태를 확인하지 못했습니다.' : '상단 로그인 메뉴에서 기존 계정으로 로그인해 주세요.'}</p><Link href="/#request-assistant">로그인 없이 무료 데모 보기</Link></div>;
   return deletion ? <DeletionRequest key={user.uid} user={user} /> : <Workspace key={user.uid} user={user} />;
 }
 
